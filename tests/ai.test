@@ -1,7 +1,7 @@
 package require tcltest
 namespace import ::tcltest::test
 lappend auto_path [file dirname [file dirname [file normalize [info script]]]]
-package require ttrek-web-ai
+package require ttrek-web-ai 0.1.1
 
 # Exercise the installed SDK through its HTTP boundary without a provider account.
 rename ::trequests::session ::trequests::real_session
@@ -25,8 +25,8 @@ oo::class create MockResponse {
     method state {} {return done}
 }
 
-proc send_messages {operation messages} {
-    ::ttrek::web::ai::complete $::provider chosen-model test-key $messages
+proc send_messages {operation messages {format text}} {
+    ::ttrek::web::ai::complete $::provider chosen-model test-key $messages $format
 }
 proc call_ai {operation args} {
     ::ttrek::web::ai::ai /ai member {default send_messages} $operation {*}$args
@@ -46,11 +46,49 @@ test providers {send the account's model, key and thread to each provider and re
         set result [call_ai chat [dict create messages $history]]
         lappend results [expr {$result eq "Très bien!" && $endpoint eq $url &&
             [dict get $body model] eq "chosen-model" && [dict get $body messages] eq $history &&
-            [dict get $body $limit] == 2048 && ![dict get $body stream] &&
+            [dict get $body $limit] == 2048 && ![dict get $body stream] && ![dict exists $body response_format] &&
             [dict get $sessionOptions -headers Authorization] eq "Bearer test-key" && ![dict get $sessionOptions -allow_redirects]}]
     }
     lappend results [call_ai request "Tcl {x}"] [dict get $body messages]
 } -result {1 1 1 {Très bien!} {{role user content {Tcl {x}}}}}
+
+proc completion_payload {content {reason stop} {refusal {N null}}} {
+    set message [list M [dict create role {S assistant} content [list S $content] refusal $refusal]]
+    set choice [list M [dict create message $message finish_reason [list S $reason]]]
+    ::tjson::typed_to_json [list M [dict create choices [list L [list $choice]]]]
+}
+
+test json-providers {request each provider's supported format and preserve nested JSON types} -body {
+    set status 200
+    set payload [completion_payload {{"tags":["été",1],"draft":false,"extra":null,"metadata":{}}}]
+    set history {{role system content Style} {role user content First} {role assistant content Next} {role user content Summarize}}
+    set results {}
+    foreach provider {openai deepseek anthropic} {
+        set node [call_ai chat -format json [dict create messages $history]]
+        set messages [dict get $body messages]
+        lappend results [expr {$node eq {M {tags {L {{S été} {N 1}}} draft {BOOL 0} extra {N null} metadata {M {}}}} &&
+            [lrange $messages 0 end-1] eq [lrange $history 0 end-1] &&
+            [string match {Summarize*JSON object*} [dict get [lindex $messages end] content]]}]
+        lappend results [dict getdef $body response_format {}]
+    }
+    set payload [completion_payload {{}}]
+    lappend results [call_ai request -format json Summarize] [call_ai request -format text -format]
+} -result {1 {type json_object} 1 {type json_object} 1 {} {M {}} {{}}}
+
+test json-failures {invalid or incomplete replies get a private upstream error} -body {
+    set provider openai
+    set status 200
+    set replies [list {} {[]} {null} {{"answer":1} trailing} {{"a":1,"a":2}} "```json\n\{\}\n```" \
+        [format {{"x":%s0%s}} [string repeat {[} 16] [string repeat {]} 16]] \
+        [format {{"x":"%s"}} [string repeat é 32768]]]
+    set payloads [list [completion_payload {{}} length] [completion_payload {{}} stop {S Refused}]]
+    foreach reply $replies {lappend payloads [completion_payload $reply]}
+    foreach payload $payloads {
+        catch {call_ai request -format json Summarize} message options
+        if {[dict get $options -errorcode] ne {TTREK DATA 503} ||
+            $message ne "The AI provider could not return a complete JSON object."} {error "Unexpected JSON error"}
+    }
+} -result {}
 
 test errors {provider credentials and raw error bodies stay out of app responses} -body {
     set status 401
@@ -64,7 +102,9 @@ test invalid-input {invalid turns and app-selected provider options never reach 
     foreach args [list [list chat {model other messages {}}] [list chat {messages {}}] \
         [list chat {messages {{role user content ok extra x}}}] [list chat {messages {{role tool content ok}}}] \
         [list chat {messages {{role assistant content ok}}}] [list chat [dict create messages [lrepeat 65 {role user content ok}]]] \
-        [list request [string repeat é 16385]] [list request ""] [list request "x\0y"] [list availability extra] [list unknown]] {
+        [list request [string repeat é 16385]] [list request ""] [list request "x\0y"] [list availability extra] [list unknown] \
+        [list request -format yaml prompt] [list request -format json] [list request -model json prompt] \
+        [list chat -format json {messages {}}]] {
         catch {call_ai {*}$args} error options
         lappend result [dict get $options -errorcode]
     }

@@ -6,8 +6,12 @@ proc ::ttrek::web::ai::invalid {message} {throw {TTREK DATA 422} $message}
 proc ::ttrek::web::ai::ai {prefix member services operation args} {
     set backend [dict get $services default]
     if {$operation eq "availability" && ![llength $args]} {return [{*}$backend availability]}
-    if {$operation ni {request chat} || [llength $args] != 1} {
-        invalid "Use ai availability, ai request prompt, or ai chat thread."
+    set format text
+    if {[llength $args] == 3 && [lindex $args 0] eq "-format"} {
+        set args [lassign $args option format]
+    }
+    if {$operation ni {request chat} || [llength $args] != 1 || $format ni {text json}} {
+        invalid "Use ai availability, ai request ?-format text|json? prompt, or ai chat ?-format text|json? thread."
     }
     if {$member eq {}} {throw {TTREK DATA 403} "Sign in to use AI."}
     set input [lindex $args 0]
@@ -43,13 +47,15 @@ proc ::ttrek::web::ai::ai {prefix member services operation args} {
         lappend roles $role
     }
     if {[lindex $roles end] ne "user"} {invalid "End the thread with the current user message."}
+    if {$format eq "json"} {return [{*}$backend complete $messages json]}
     return [{*}$backend complete $messages]
 }
 
-proc ::ttrek::web::ai::ai_sample {prefix writable operation args} {
+proc ::ttrek::web::ai::ai_sample {prefix writable operation {messages {}} {format text}} {
     if {$operation eq "availability"} {return true}
     if {!$writable} {throw {TTREK DATA 403} "AI requires a signed-in, same-origin POST on the current preview."}
+    if {$format eq "json"} {return {M {}}}
     return "Sample AI reply"
 }
 
-package provide ttrek-web-ai::handler 1.0
+package provide ttrek-web-ai::handler 1.1

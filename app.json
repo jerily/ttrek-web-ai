@@ -1,7 +1,7 @@
 {
   "format": "ttrek-web-app/1",
   "package": "ttrek-web-ai",
-  "summary": "Generate text with the project's configured AI provider.",
+  "summary": "Generate text or JSON objects with the project's configured AI provider.",
   "mount": {
     "command": "::ttrek::web::ai::mount",
     "prefix": {"option": "-prefix", "default": "/ai", "allowRoot": false},

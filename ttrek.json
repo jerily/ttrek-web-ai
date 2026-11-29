@@ -1,6 +1,6 @@
 {
   "name": "ttrek-web-ai",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "UNLICENSED",
   "description": "Text generation and chat for hosted Tcl app handlers.",
   "url": "https://github.com/jerily/ttrek-web-ai",
@@ -9,7 +9,8 @@
   ],
   "dependencies": {
     "ttrek-web-core": "^0.2.4",
-    "openai-sdk-tcl": "^0.1.0"
+    "openai-sdk-tcl": "^0.1.0",
+    "tjson": "^1.0.30"
   },
   "build": {
     "default": [
