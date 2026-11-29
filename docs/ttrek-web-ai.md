@@ -1,5 +1,7 @@
 # AI in generated apps
 
+The package declares the public command `ai` and its Tcl target `::ttrek::web::ai::safe_interp_ai` in the top-level `safeInterp` object.
+
 Mount `ttrek-web-ai` and `ttrek-web-user` in the app manifest. For example:
 
 ```json

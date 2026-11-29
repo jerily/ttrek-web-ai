@@ -1,5 +1,5 @@
-package require ttrek-web-ai::manifest 0.1.1
-package require ttrek-web-ai::handler 1.1
+package require ttrek-web-ai::manifest 0.1.2
+package require ttrek-web-ai::handler 1.2
 package require openai 0.1.0
 package require tjson 1.0.30
 
@@ -56,4 +56,4 @@ proc ::ttrek::web::ai::complete {provider model key messages {format text}} {
     }
 }
 
-package provide ttrek-web-ai 0.1.1
+package provide ttrek-web-ai 0.1.2

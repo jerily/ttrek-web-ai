@@ -3,7 +3,7 @@ namespace eval ::ttrek::web::ai {}
 proc ::ttrek::web::ai::invalid {message} {throw {TTREK DATA 422} $message}
 
 # Both hosted requests and offline validation pass through this command.
-proc ::ttrek::web::ai::ai {prefix member services operation args} {
+proc ::ttrek::web::ai::safe_interp_ai {prefix member services operation args} {
     set backend [dict get $services default]
     if {$operation eq "availability" && ![llength $args]} {return [{*}$backend availability]}
     set format text
@@ -51,11 +51,11 @@ proc ::ttrek::web::ai::ai {prefix member services operation args} {
     return [{*}$backend complete $messages]
 }
 
-proc ::ttrek::web::ai::ai_sample {prefix writable operation {messages {}} {format text}} {
+proc ::ttrek::web::ai::safe_interp_ai_sample {prefix writable operation {messages {}} {format text}} {
     if {$operation eq "availability"} {return true}
     if {!$writable} {throw {TTREK DATA 403} "AI requires a signed-in, same-origin POST on the current preview."}
     if {$format eq "json"} {return {M {}}}
     return "Sample AI reply"
 }
 
-package provide ttrek-web-ai::handler 1.1
+package provide ttrek-web-ai::handler 1.2
