@@ -1,0 +1,78 @@
+package require tcltest
+namespace import ::tcltest::test
+lappend auto_path [file dirname [file dirname [file normalize [info script]]]]
+package require ttrek-web-ai
+
+# Exercise the installed SDK through its HTTP boundary without a provider account.
+rename ::trequests::session ::trequests::real_session
+proc ::trequests::session {args} {
+    set ::sessionOptions $args
+    return [::MockSession new]
+}
+oo::class create MockSession {
+    method post {url async args} {
+        set ::endpoint $url
+        set ::body [::tjson::json_to_simple [encoding convertfrom utf-8 [dict get $args -data_binary]]]
+        set handle [::MockResponse new]
+        after 0 [list {*}[dict get $args -callback_data] [encoding convertto utf-8 $::payload] $handle]
+        after 0 [list {*}[dict get $args -callback] $handle]
+        return $handle
+    }
+}
+oo::class create MockResponse {
+    method status_code {} {return $::status}
+    method headers {} {return {}}
+    method state {} {return done}
+}
+
+proc send_messages {operation messages} {
+    ::ttrek::web::ai::complete $::provider chosen-model test-key $messages
+}
+proc call_ai {operation args} {
+    ::ttrek::web::ai::ai /ai member {default send_messages} $operation {*}$args
+}
+
+test providers {send the account's model, key and thread to each provider and return reply text} -body {
+    set status 200
+    set payload {{"choices":[{"message":{"role":"assistant","content":"Très bien!"}}]}}
+    set history [list [dict create role system content Français] [dict create role user content Hello] \
+        [dict create role assistant content Bonjour] [dict create role user content "Et puis ?"]]
+    set results {}
+    foreach {provider url limit} {
+        openai https://api.openai.com/v1/chat/completions max_completion_tokens
+        deepseek https://api.deepseek.com/chat/completions max_tokens
+        anthropic https://api.anthropic.com/v1/chat/completions max_tokens
+    } {
+        set result [call_ai chat [dict create messages $history]]
+        lappend results [expr {$result eq "Très bien!" && $endpoint eq $url &&
+            [dict get $body model] eq "chosen-model" && [dict get $body messages] eq $history &&
+            [dict get $body $limit] == 2048 && ![dict get $body stream] &&
+            [dict get $sessionOptions -headers Authorization] eq "Bearer test-key" && ![dict get $sessionOptions -allow_redirects]}]
+    }
+    lappend results [call_ai request "Tcl {x}"] [dict get $body messages]
+} -result {1 1 1 {Très bien!} {{role user content {Tcl {x}}}}}
+
+test errors {provider credentials and raw error bodies stay out of app responses} -body {
+    set status 401
+    set payload {{"error":{"message":"Rejected test-key"}}}
+    catch {call_ai request Hello} message options
+    list [dict get $options -errorcode] [string match *test-key* $message]
+} -result {{TTREK DATA 503} 0}
+
+test invalid-input {invalid turns and app-selected provider options never reach the backend} -body {
+    set result {}
+    foreach args [list [list chat {model other messages {}}] [list chat {messages {}}] \
+        [list chat {messages {{role user content ok extra x}}}] [list chat {messages {{role tool content ok}}}] \
+        [list chat {messages {{role assistant content ok}}}] [list chat [dict create messages [lrepeat 65 {role user content ok}]]] \
+        [list request [string repeat é 16385]] [list request ""] [list request "x\0y"] [list availability extra] [list unknown]] {
+        catch {call_ai {*}$args} error options
+        lappend result [dict get $options -errorcode]
+    }
+    expr {$result eq [lrepeat [llength $result] {TTREK DATA 422}]}
+} -result 1
+
+rename ::trequests::session {}
+rename ::trequests::real_session ::trequests::session
+set failures $::tcltest::numTests(Failed)
+::tcltest::cleanupTests
+exit [expr {!!$failures}]

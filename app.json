@@ -1,0 +1,17 @@
+{
+  "format": "ttrek-web-app/1",
+  "package": "ttrek-web-ai",
+  "summary": "Generate text with the project's configured AI provider.",
+  "mount": {
+    "command": "::ttrek::web::ai::mount",
+    "prefix": {"option": "-prefix", "default": "/ai", "allowRoot": false},
+    "docs": "docs/ttrek-web-ai.md",
+    "safeInterpCommand": "ai",
+    "safeInterpBinding": "instances",
+    "safeInterpTarget": "::ttrek::web::ai::ai"
+  },
+  "inputs": {},
+  "router": {"engine": "tpathexp", "strict": true},
+  "routerMiddleware": [],
+  "routes": []
+}
