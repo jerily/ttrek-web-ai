@@ -1,0 +1,21 @@
+{
+  "format": "ttrek-web-app/1",
+  "package": "ttrek-web-ai",
+  "summary": "Generate text or JSON objects with the project's configured AI provider.",
+  "safeInterp": {
+    "command": "ai",
+    "target": "::ttrek::web::ai::safe_interp_ai",
+    "binding": "instances"
+  },
+  "mount": {
+    "native": true,
+    "requires": ["ttrek-web-user"],
+    "command": "::ttrek::web::ai::mount",
+    "prefix": {"option": "-prefix", "default": "/ai", "allowRoot": false},
+    "docs": "docs/ttrek-web-ai.md"
+  },
+  "inputs": {},
+  "router": {"engine": "tpathexp", "strict": true},
+  "routerMiddleware": [],
+  "routes": []
+}

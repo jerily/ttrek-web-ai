@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {"key": "ai_provider_setup_is_incomplete", "translations": {"en": "AI provider setup is incomplete."}},
+    {"key": "ai_requires_a_signed_in_same_origin_post_on", "translations": {"en": "AI requires a signed-in, same-origin POST on the current preview."}},
+    {"key": "chat_text_exceeds_32_kib", "translations": {"en": "Chat text exceeds 32 KiB."}},
+    {"key": "each_chat_message_requires_role_and_content", "translations": {"en": "Each chat message requires role and content."}},
+    {"key": "end_the_thread_with_the_current_user_message", "translations": {"en": "End the thread with the current user message."}},
+    {"key": "sign_in_to_use_ai", "translations": {"en": "Sign in to use AI."}},
+    {"key": "start_with_an_optional_system_message_followed_by_a", "translations": {"en": "Start with an optional system message followed by a user message."}},
+    {"key": "supply_a_thread_dictionary_with_a_messages_list", "translations": {"en": "Supply a thread dictionary with a messages list."}},
+    {"key": "supply_between_1_and_64_chat_messages", "translations": {"en": "Supply between 1 and 64 chat messages."}},
+    {"key": "supply_nonempty_text_for_each_message", "translations": {"en": "Supply nonempty text for each message."}},
+    {"key": "the_ai_provider_could_not_return_a_complete_json", "translations": {"en": "The AI provider could not return a complete JSON object."}},
+    {"key": "the_ai_provider_could_not_return_a_text_reply", "translations": {"en": "The AI provider could not return a text reply."}},
+    {"key": "the_ai_provider_is_temporarily_unavailable", "translations": {"en": "The AI provider is temporarily unavailable."}},
+    {"key": "the_ai_provider_rejected_the_request_check_the_model", "translations": {"en": "The AI provider rejected the request. Check the model, API key and account in App settings."}},
+    {"key": "the_ai_provider_s_quota_or_rate_limit_was", "translations": {"en": "The AI provider's quota or rate limit was reached."}},
+    {"key": "use_ai_availability_ai_request_format_text_json_prompt", "translations": {"en": "Use ai availability, ai request ?-format text|json? prompt, or ai chat ?-format text|json? thread."}}
+  ]
+}
